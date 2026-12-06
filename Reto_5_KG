@@ -1,0 +1,153 @@
+# Kevin Jair Guerrero Hernández
+
+|----------|
+| #Tarea#2 |
+|----------|
+
+#Escenario 5: Gestión de Voltaje en Banco de Baterías de Nodo UNAD (Sensor INA219)
+
+import random
+
+chequeo_baterias = True
+muestras = 0
+max_muestras = 15
+
+while chequeo_baterias and muestras < max_muestras:
+
+    voltios = random.uniform(20.0, 25.5)
+
+    print(f"\nMuestra {muestras + 1}")
+    print(f"Voltaje medido por INA219: {voltios:.2f} V")
+
+    if voltios < 21.0:
+        print("Protección: Desconexión de carga por descarga.")
+
+    elif voltios <= 25.5:
+        print("Protección: Sistema operativo en flotación.")
+
+    else:
+        print("Peligro: Sobretención extrema. Fusible abierto.")
+
+    muestras += 1
+
+print("\nMonitoreo finalizado.")
+print(f"Total de muestras realizadas: {muestras}")
+
+
+|----------|
+| Tarea #3 |
+|----------|
+# Escenario 5: Controlador de carga solar fotovoltaica 
+# Diccionario anidado corregido y verificado
+
+sensor_mppt = {
+    "0x10": {
+        "hardware_source": "PV_ARRAY",
+        "max_safe_value": 150.0,
+        "system_flag": True
+    },
+    "0x11": {
+        "hardware_source": "BATTERY",
+        "max_safe_value": 60.0,
+        "system_flag": True
+    },
+    "0x15": {
+        "hardware_source": "LOAD_RELAY",
+        "max_safe_value": 20.0,
+        "system_flag": False
+    }
+}
+
+# Mapa de alias para permitir búsqueda por nombre de registro
+alias_registros = {
+    "PV_ARRAY": "0x10",
+    "BATTERY": "0x11",
+    "LOAD_RELAY": "0x15"
+}
+
+MAX_INTENTOS = 5  # Control numérico para evitar desbordamiento/bucles infinitos
+
+
+def consultar_registro():
+    intentos = 0
+    print("\nCONSULTA DE REGISTROS - SENSOR MPPT\n")
+    print(f"Límite máximo de consultas por sesión: {MAX_INTENTOS}\n")
+
+    while intentos < MAX_INTENTOS:
+        intentos += 1
+        print(f"# Consulta [{intentos}/{MAX_INTENTOS}]")
+        
+        # Entrada del usuario (se normaliza eliminando espacios y convirtiendo a mayúsculas)
+        entrada = input("Ingrese Dirección Hexadecimal (0x10, 0x11, 0x15) o Nombre (PV_ARRAY, BATTERY, LOAD_RELAY) ['SALIR' para terminar]: ").strip()
+
+        # Opción de salida manual
+        if entrada.lower() == "salir":
+            print("\n>> Sesión finalizada por el usuario.")
+            break
+
+        # Normalización de la búsqueda (manejo de minúsculas/mayúsculas para hex y alias)
+        direccion_hex = None
+        
+        # Verificar si la entrada coincide directamente con una clave hexadecimal usando .get()
+        if sensor_mppt.get(entrada.lower()):
+            direccion_hex = entrada.lower()
+        elif sensor_mppt.get(entrada.upper()):
+            direccion_hex = entrada.upper()
+        # Verificar si coincide con un alias por nombre de registro usando .get()
+        elif alias_registros.get(entrada.upper()):
+            direccion_hex = alias_registros.get(entrada.upper())
+
+        # Acceso seguro a los datos del registro utilizando .get()
+        datos_registro = sensor_mppt.get(direccion_hex)
+
+        if datos_registro:
+            print(f"\n 🟢 REGISTRO ENCONTRADO CON ÉXITO: ")
+            print(f"      Dirección Hexadecimal : {direccion_hex}")
+            print(f"      Origen de Hardware    : {datos_registro.get('hardware_source', 'N/A')}")
+            print(f"      Límite Máximo Seguro  : {datos_registro.get('max_safe_value', 'N/A')}")
+            print(f"      Bandera de Sistema    : {datos_registro.get('system_flag', 'N/A')}\n")
+        else:
+            print(f"\n🔴 Error: El registro o dirección '{entrada}' no existe en el mapa de memoria.\n")
+
+    if intentos >= MAX_INTENTOS:
+        print(">> Límite de consultas alcanzado. Sesión cerrada por seguridad de memoria.")
+
+
+if __name__== "__main__":
+    consultar_registro()
+
+
+|----------|
+| Tarea #4 |
+|----------|
+
+# Escenario 4: Sincronización de frecuencia en inversores solares 
+frecuencia_minima = 59.5
+frecuencia_maxima = 60.5
+
+def validar_frecuencia_red(frecuencias_nodo):
+    """Valida las frecuencias de la red eléctrica."""
+
+    for frecuencia_actual in frecuencias_nodo:
+
+        if (frecuencia_actual < frecuencia_minima
+                or frecuencia_actual > frecuencia_maxima):
+
+            print("DESFASE DETECTADO EN EL INVERSOR SOLAR")
+            return False
+
+    return True
+
+historial_freq = [60.1, 59.9, 60.0, 59.6, 60.4] * 800
+
+resultado = validar_frecuencia_red(historial_freq)
+
+print("Resultado de la validación:", resultado)
+
+
+%timeit validar_frecuencia_red(historial_freq)
+historial_prueba = [60.1, 59.9, 61.2, 59.6, 58.8]
+
+resultado = validar_frecuencia_red(historial_prueba)
+
+print("Resultado de la validación:", resultado)
